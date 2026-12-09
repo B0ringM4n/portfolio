@@ -49,6 +49,7 @@ const canonical = Astro.site ? new URL(canonicalPath, Astro.site) : undefined;
       location={siteData.identity.location}
       timezone={siteData.identity.timezone}
       availability={siteData.identity.availability}
+      email={siteData.contact.email}
       navigation={siteData.navigation}
       socials={siteData.socials}
     />

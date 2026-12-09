@@ -57,7 +57,7 @@ test('landing preserves exact content and approved motion-hook contracts', () =>
     ['data-sphere', 1],
     ['data-reveal', 29],
     ['data-parallax', 3],
-    ['data-magnetic', 6],
+    ['data-magnetic', 7],
   ]);
 
   assert.equal(count(html, /<h1(?:\s|>)/g), 1);

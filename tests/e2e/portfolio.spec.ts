@@ -155,6 +155,182 @@ test('server-rendered content stays visible without JavaScript', async ({ browse
   await context.close();
 });
 
+test('sphere stays visible behind the next desktop section', async ({ page }) => {
+  const viewport = { width: 1_440, height: 900 };
+  await page.addInitScript(() => {
+    sessionStorage.setItem('editorial-portfolio:preloader-seen', 'true');
+  });
+  await page.setViewportSize(viewport);
+  await page.goto('/');
+  await expect(page.locator('[data-preloader]')).toBeHidden({
+    timeout: preloaderHardDeadlineWithSchedulerTolerance,
+  });
+  await page.locator('#statement').scrollIntoViewIfNeeded();
+
+  await expect(page.locator('.home-orb-stage')).toHaveCSS('position', 'fixed');
+  const sphere = await page.locator('[data-sphere]').boundingBox();
+  expect(sphere).not.toBeNull();
+  expect(sphere!.x + sphere!.width).toBeGreaterThan(0);
+  expect(sphere!.x).toBeLessThan(viewport.width);
+  expect(sphere!.y + sphere!.height).toBeGreaterThan(0);
+  expect(sphere!.y).toBeLessThan(viewport.height);
+});
+
+test('sphere reflection follows the pointer, softens at the edge and settles on exit', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('editorial-portfolio:preloader-seen', 'true');
+  });
+  await page.setViewportSize({ width: 1_440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('[data-preloader]')).toBeHidden({
+    timeout: preloaderHardDeadlineWithSchedulerTolerance,
+  });
+
+  const sphere = page.locator('[data-sphere]');
+  const pointerLight = sphere.locator('.gradient-sphere__pointer-light');
+  const surface = sphere.locator('.gradient-sphere__surface');
+  const moveOverSphere = async (x: number, y: number) => {
+    const bounds = await sphere.boundingBox();
+    expect(bounds).not.toBeNull();
+    await page.mouse.move(bounds!.x + bounds!.width * x, bounds!.y + bounds!.height * y);
+  };
+  const readPointerPosition = (axis: 'x' | 'y') =>
+    sphere.evaluate(
+      (element, name) =>
+        Number.parseFloat(getComputedStyle(element).getPropertyValue(name)),
+      `--sphere-pointer-${axis}`,
+    );
+  await moveOverSphere(0.7, 0.3);
+  await expect(sphere).toHaveClass(/is-pointer-active/);
+  await expect(pointerLight).toHaveCSS('opacity', '1');
+  await expect.poll(() => readPointerPosition('x')).toBeGreaterThan(60);
+  await expect.poll(() => readPointerPosition('x')).toBeLessThan(80);
+  await expect.poll(() => readPointerPosition('y')).toBeGreaterThan(20);
+  await expect.poll(() => readPointerPosition('y')).toBeLessThan(40);
+
+  await moveOverSphere(0.28, 0.67);
+  await expect.poll(() => readPointerPosition('x')).toBeLessThan(40);
+  await expect.poll(() => readPointerPosition('y')).toBeGreaterThan(58);
+  await expect.poll(() => surface.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    return bounds.left - element.parentElement!.getBoundingClientRect().left;
+  })).toBeLessThan(-15);
+
+  await moveOverSphere(0.96, 0.5);
+  await expect(sphere).toHaveClass(/is-pointer-active/);
+  await expect.poll(() =>
+    pointerLight.evaluate((element) => Number(getComputedStyle(element).opacity)),
+  ).toBeLessThan(0.85);
+
+  await page.mouse.move(8, 8);
+  await expect(sphere).not.toHaveClass(/is-pointer-active/);
+  await expect(pointerLight).toHaveCSS('opacity', '0');
+  await expect.poll(() => readPointerPosition('x')).toBeCloseTo(50, 1);
+  await expect.poll(() => readPointerPosition('y')).toBeCloseTo(50, 1);
+});
+
+test('a sphere wave travels away from the contact point after the cursor leaves', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('editorial-portfolio:preloader-seen', 'true');
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('[data-preloader]')).toBeHidden();
+  const sphere = page.locator('[data-sphere]');
+  const waves = sphere.locator('canvas');
+  const amplitude = (inner: number, outer: number) => waves.evaluate((element, [inner, outer]) => {
+    const canvas = element as HTMLCanvasElement;
+    const { width, height } = canvas;
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+    let peak = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const radius = Math.hypot(x / width - 0.5, y / height - 0.5);
+        if (radius >= inner && radius < outer) peak = Math.max(peak, pixels[(y * width + x) * 4 + 3]);
+      }
+    }
+    return peak;
+  }, [inner, outer]);
+
+  const bounds = (await sphere.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await expect.poll(() => amplitude(0, 0.14), { intervals: [16, 32] }).toBeGreaterThan(20);
+  await page.mouse.move(4, 4);
+  await expect.poll(() => amplitude(0.24, 0.36), { intervals: [40, 70] }).toBeGreaterThan(12);
+  await expect.poll(() => amplitude(0, 0.5)).toBe(0);
+});
+
+test('cross grows in its own scroll scene after capabilities and clears before the footer', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('editorial-portfolio:preloader-seen', 'true');
+  });
+  await page.setViewportSize({ width: 1_440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('[data-preloader]')).toBeHidden({
+    timeout: preloaderHardDeadlineWithSchedulerTolerance,
+  });
+
+  const track = page.locator('[data-cross-track]');
+  const stage = track.locator('[data-cross-stage]');
+  const mark = track.locator('[data-cross-mark]');
+  const line = track.locator('[data-cross-line]');
+  const readZoom = () =>
+    mark.evaluate((element) => Number(getComputedStyle(element).getPropertyValue('--cross-zoom')));
+  const scrollScene = (progress: number) =>
+    track.evaluate((element, progress) => {
+      const sceneTop = element.getBoundingClientRect().top + window.scrollY;
+      const distance = element.clientHeight - window.innerHeight;
+      window.scrollTo({ top: sceneTop + distance * progress, behavior: 'instant' });
+    }, progress);
+
+  await expect.poll(() => track.evaluate((element) => {
+    const capabilities = document.getElementById('capabilities')!;
+    return Math.abs(element.getBoundingClientRect().top - capabilities.getBoundingClientRect().bottom);
+  })).toBeLessThanOrEqual(1);
+  await scrollScene(-0.6);
+  await expect.poll(readZoom).toBeCloseTo(0.16);
+  await expect(line).toHaveCSS('opacity', '0');
+  await expect.poll(async () => (await stage.boundingBox())!.y).toBeGreaterThan(900);
+
+  await scrollScene(0.25);
+  await expect.poll(readZoom).toBeGreaterThan(7);
+  await expect(mark).toHaveCSS('clip-path', /^path\(/);
+  await expect(line).toHaveText(/diseño y código con intención/i);
+  await expect(line).toHaveCSS('opacity', '1');
+  await expect.poll(async () => (await stage.boundingBox())!.y).toBeCloseTo(0);
+  const lineStart = (await line.boundingBox())!.x;
+
+  await scrollScene(0.9);
+  await expect.poll(readZoom).toBeGreaterThan(20);
+  await expect.poll(async () => (await line.boundingBox())!.x).toBeLessThan(lineStart);
+  await expect.poll(async () => (await stage.boundingBox())!.y).toBeCloseTo(0);
+
+  await page.locator('#contact').evaluate((element) => {
+    element.scrollIntoView({ behavior: 'instant', block: 'start' });
+  });
+  await expect.poll(async () => {
+    const bounds = (await stage.boundingBox())!;
+    return bounds.y + bounds.height;
+  }).toBeLessThanOrEqual(1);
+
+  await scrollScene(-0.6);
+  await expect.poll(readZoom).toBeCloseTo(0.16);
+  await expect(line).toHaveCSS('opacity', '0');
+
+  const footer = page.locator('[data-site-footer]');
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer.getByRole('heading', { name: /construimos algo con intención/i })).toBeVisible();
+  await expect(footer.getByRole('link', { name: /hablemos de tu proyecto/i })).toHaveAttribute(
+    'href',
+    'mailto:hello@alexrivera.dev',
+  );
+  await expect(
+    footer.getByRole('navigation', { name: 'Navegación del pie' }).getByRole('link'),
+  ).toHaveCount(3);
+  await expect(footer.locator('.site-footer__wordmark')).toHaveCount(0);
+  await expect(footer.locator('.site-footer__meta')).toContainText('ALEX RIVERA.');
+});
+
 for (const viewport of [
   { name: 'desktop', width: 1_440, height: 900 },
   { name: 'mobile', width: 390, height: 844 },
@@ -194,9 +370,7 @@ for (const width of [320, 360, 390] as const) {
     const layout = await page.evaluate(() => {
       const clientWidth = document.documentElement.clientWidth;
       const hero = document.querySelector<HTMLElement>('.hero-section');
-      const decorativeOwner = document.querySelector<HTMLElement>(
-        '[data-hero-decoration-owner]',
-      );
+      const orbStage = document.querySelector<HTMLElement>('.home-orb-stage');
       const lines = [...document.querySelectorAll<HTMLElement>('[data-hero-line]')].map(
         (line) => {
           const bounds = line.getBoundingClientRect();
@@ -211,15 +385,15 @@ for (const width of [320, 360, 390] as const) {
       return {
         clientWidth,
         heroOverflow: hero ? getComputedStyle(hero).overflow : null,
-        decorativeOverflow: decorativeOwner
-          ? getComputedStyle(decorativeOwner).overflow
-          : null,
+        orbStageOverflow: orbStage ? getComputedStyle(orbStage).overflow : null,
+        orbStagePosition: orbStage ? getComputedStyle(orbStage).position : null,
         lines,
       };
     });
 
     expect(layout.heroOverflow).toBe('visible');
-    expect(layout.decorativeOverflow).toBe('clip');
+    expect(layout.orbStageOverflow).toBe('clip');
+    expect(layout.orbStagePosition).toBe('absolute');
     expect(layout.clientWidth).toBeLessThanOrEqual(width - classicScrollbarWidth);
     expect(layout.lines).toHaveLength(3);
     expect(layout.lines.map(({ text }) => text.toLocaleUpperCase('es'))).toEqual([

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GradientSphere from '@/components/decor/GradientSphere.astro';
 import AboutSection from '@/components/home/AboutSection.astro';
 import CapabilitiesSection from '@/components/home/CapabilitiesSection.astro';
 import ContactSection from '@/components/home/ContactSection.astro';
@@ -15,11 +16,25 @@ const projects = await getProjects();
 ---
 
 <BaseLayout title={siteData.seo.title} description={siteData.seo.description}>
+  <div class="home-orb-stage" aria-hidden="true">
+    <div class="hero-section__orbit" data-hero-orbit>
+      <GradientSphere />
+    </div>
+  </div>
   <HeroSection hero={siteData.hero} identity={siteData.identity} copy={siteData.copy} />
   <StatementSection statement={siteData.statement} heading={siteData.copy.statementHeading} />
   <AboutSection about={siteData.about} email={siteData.contact.email} contactCta={siteData.copy.aboutContactCta} />
   <TechWallSection technologies={siteData.technologies} copy={siteData.copy} />
   <ProjectsSection projects={projects} copy={siteData.copy} />
   <CapabilitiesSection capabilities={siteData.capabilities} label={siteData.copy.capabilitiesLabel} />
-  <ContactSection slot="contact" contact={siteData.contact} />
+  <ContactSection slot="contact" contact={siteData.contact}>
+    <div slot="intro" class="home-cross-track" aria-hidden="true" data-cross-track>
+      <div class="home-cross-stage" data-cross-stage>
+        <div class="home-cross-mark" data-cross-mark></div>
+        <p class="home-cross-line" data-cross-line>
+          Diseño y código con intención. Experiencias digitales que conectan.
+        </p>
+      </div>
+    </div>
+  </ContactSection>
 </BaseLayout>

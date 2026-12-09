@@ -6,10 +6,17 @@ interface Props {
 }
 
 const { contact } = Astro.props;
+const hasIntro = Astro.slots.has('intro');
 ---
 
-<section id="contact" class="contact-section" aria-labelledby="contact-title" data-menu-background>
-  <div class="home-frame contact-section__grid">
+<section
+  id={hasIntro ? undefined : 'contact'}
+  class:list={['contact-section', { 'contact-section--with-intro': hasIntro }]}
+  aria-labelledby="contact-title"
+  data-menu-background
+>
+  <slot name="intro" />
+  <div id={hasIntro ? 'contact' : undefined} class="home-frame contact-section__grid">
     <h2 id="contact-title">
       {
         contact.lines.map((line) => (

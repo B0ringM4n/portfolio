@@ -65,7 +65,7 @@ for (const [hook, expected] of [
   ['data-sphere', 1],
   ['data-reveal', 29],
   ['data-parallax', 3],
-  ['data-magnetic', 6],
+  ['data-magnetic', 7],
 ]) {
   assert.equal(count(home, new RegExp(hook, 'g')), expected, `${hook} count changed`);
 }
