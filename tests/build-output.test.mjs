@@ -55,9 +55,9 @@ test('landing preserves exact content and approved motion-hook contracts', () =>
   const motionHookCounts = new Map([
     ['data-hero-line', 3],
     ['data-sphere', 1],
-    ['data-reveal', 29],
+    ['data-reveal', 27],
     ['data-parallax', 3],
-    ['data-magnetic', 6],
+    ['data-magnetic', 7],
   ]);
 
   assert.equal(count(html, /<h1(?:\s|>)/g), 1);

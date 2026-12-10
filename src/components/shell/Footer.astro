@@ -6,36 +6,65 @@ interface Props {
   location: string;
   timezone: string;
   availability: string;
+  email: string;
   navigation: NavItem[];
   socials: SocialLink[];
 }
 
-const { name, location, timezone, availability, navigation, socials } = Astro.props;
+const { name, location, timezone, availability, email, navigation, socials } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer" data-site-footer data-menu-background>
   <div class="site-footer__inner">
-    <div class="site-footer__identity">
-      <p>{name}</p>
-      <p>{location} · {timezone}</p>
-      <p>{availability}</p>
-      <p>© {year}</p>
+    <div class="site-footer__top">
+      <div class="site-footer__invitation">
+        <p class="site-footer__eyebrow">Diseño + desarrollo digital</p>
+        <h2 class="site-footer__headline">
+          <span>¿Construimos</span>
+          <span>algo con</span>
+          <span>intención?</span>
+        </h2>
+        <a class="site-footer__contact" href={`mailto:${email}`} data-magnetic>
+          Hablemos de tu proyecto <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="site-footer__directory">
+        <nav class="site-footer__group" aria-label="Navegación del pie">
+          <h3>Explorar</h3>
+          <ul class="site-footer__list">
+            {navigation.map(({ label, href }) => <li><a href={href}>{label} ↗</a></li>)}
+          </ul>
+        </nav>
+
+        <nav class="site-footer__group" aria-label="Redes sociales">
+          <h3>Conectar</h3>
+          <ul class="site-footer__list">
+            {
+              socials.map(({ label, href, external }) => (
+                <li>
+                  <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
+                    {label} {external ? '↗' : ''}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <div class="site-footer__group site-footer__group--base">
+          <h3>Base</h3>
+          <p>{location}</p>
+          <p>{timezone}</p>
+          <p class="site-footer__availability">{availability}</p>
+        </div>
+      </div>
     </div>
 
-    <div class="site-footer__links">
-      <nav class="site-footer__nav" aria-label="Navegación del pie">
-        {navigation.map(({ label, href }) => <a href={href}>{label}</a>)}
-      </nav>
-      <nav class="site-footer__socials" aria-label="Redes sociales">
-        {
-          socials.map(({ label, href, external }) => (
-            <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
-              {label}
-            </a>
-          ))
-        }
-      </nav>
+    <div class="site-footer__meta">
+      <p>© {year} {name}</p>
+      <a href="#main-content">Volver arriba ↑</a>
     </div>
   </div>
 </footer>

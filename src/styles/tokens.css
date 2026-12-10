@@ -14,6 +14,7 @@
   --font-size-label: 0.6875rem;
 
   --content-max-width: 87.5rem;
+  --header-height: 4.75rem;
   --gutter: clamp(1rem, 2.5vw, 2.5rem);
   --section-space: clamp(4.75rem, 6vw + 2rem, 7.4375rem);
   --interactive-radius: 0.625rem;

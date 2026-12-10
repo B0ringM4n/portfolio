@@ -70,14 +70,14 @@ describe('Astro foundation', () => {
       technologiesHeading: 'Tecnologías con las que construyo',
       capabilitiesLabel: 'Capacidades',
       projectsHeading: 'Proyectos seleccionados',
-      projectsJump: 'VIEW PROJECTS ↓',
+      projectsJump: 'Ver proyectos ↓',
       projectsEmpty: 'Aún estoy preparando los próximos casos de estudio.',
       projectsEmptyCta: 'Cuéntame sobre tu proyecto',
       projectsCountNoun: 'proyectos',
       projectLinkLabelPrefix: 'Ver proyecto',
       projectCapabilitiesLabel: 'Capacidades del proyecto',
       technologyMarkAltPrefix: 'Marca de',
-      heroScroll: 'SCROLL ↓',
+      heroScroll: 'Explorar ↓',
     });
   });
 

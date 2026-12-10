@@ -24,6 +24,7 @@ export function setupMenu(root: Document = document): Cleanup {
   }
 
   const documentElement = root.documentElement;
+  const view = root.defaultView;
   const openLabel = trigger.getAttribute('aria-label') ?? 'Abrir menú';
   const openStateLabel = trigger.dataset.menuOpenLabel ?? 'Menú abierto';
   const previousInert = new Map<HTMLElement, boolean>();
@@ -41,6 +42,8 @@ export function setupMenu(root: Document = document): Cleanup {
     if (!isOpen) return;
 
     isOpen = false;
+    documentElement.classList.remove('is-menu-open');
+    root.dispatchEvent(new Event('portfolio:menu-change'));
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-label', openLabel);
     panel.hidden = true;
@@ -52,6 +55,8 @@ export function setupMenu(root: Document = document): Cleanup {
 
   const openMenu = () => {
     isOpen = true;
+    documentElement.classList.add('is-menu-open');
+    root.dispatchEvent(new Event('portfolio:menu-change'));
     trigger.setAttribute('aria-expanded', 'true');
     trigger.setAttribute('aria-label', openStateLabel);
     panel.hidden = false;
@@ -109,15 +114,23 @@ export function setupMenu(root: Document = document): Cleanup {
     if ((event.target as Element | null)?.closest('a[href]')) closeMenu(false);
   };
 
+  const handleResize = () => {
+    if (isOpen && view?.getComputedStyle(trigger).display === 'none') closeMenu(false);
+  };
+
+  const handleClose = () => closeMenu();
+
   documentElement.classList.add('js-enhanced');
   trigger.addEventListener('click', handleToggle);
-  closeButton.addEventListener('click', handleToggle);
+  closeButton.addEventListener('click', handleClose);
+  view?.addEventListener('resize', handleResize);
   root.addEventListener('keydown', handleKeydown);
   panel.addEventListener('click', handlePanelClick);
 
   return () => {
     trigger.removeEventListener('click', handleToggle);
-    closeButton.removeEventListener('click', handleToggle);
+    closeButton.removeEventListener('click', handleClose);
+    view?.removeEventListener('resize', handleResize);
     root.removeEventListener('keydown', handleKeydown);
     panel.removeEventListener('click', handlePanelClick);
     closeMenu(false);

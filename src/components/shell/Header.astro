@@ -47,6 +47,7 @@ const { name, availability, navigation, copy } = Astro.props;
     role="dialog"
     tabindex="-1"
     data-menu-panel
+    data-lenis-prevent
     hidden
   >
     {navigation.map(({ label, href }) => <a href={href}>{label}</a>)}

@@ -63,10 +63,12 @@ Client behavior lives in `src/scripts/`:
 
 - `app.ts` owns Astro page lifecycle setup/cleanup and the shared ink page-transition cover.
 - `preloader.ts` owns the first-visit cover and its 2.5-second hard dismissal.
-- `menu.ts` owns the enhanced mobile dialog navigation, background inert state and its pointer-accessible close control.
+- `menu.ts` owns the enhanced mobile dialog navigation, background inert state, scroll lock, desktop resize dismissal and its pointer-accessible close control. Its `portfolio:menu-change` event pauses/resumes Lenis through `motion.ts`.
 - `motion.ts` owns GSAP, ScrollTrigger, Lenis, the coordinated header/hero/sphere opening, editorial reveals, parallax, and restrained magnetic links.
 
 Do not hide semantic content while waiting for JavaScript. When `prefers-reduced-motion: reduce` matches, Lenis, parallax, magnetic movement and multi-step entrance timelines remain disabled and content is immediately usable. Any new motion must preserve that fallback and return page-scoped cleanup through the existing lifecycle.
+
+Shared content edges live in `src/styles/global.css`, with the header height and page spacing in `src/styles/tokens.css`. The contact component imports `src/styles/contact.css` on both landing and project routes, so its typography and responsive rules stay consistent.
 
 ## Typography
 
