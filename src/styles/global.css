@@ -21,6 +21,11 @@ html.is-preloading body {
   overflow: hidden;
 }
 
+html.is-menu-open,
+html.is-menu-open body {
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   background: var(--color-canvas);
@@ -29,6 +34,13 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+.home-frame,
+.project-frame {
+  inline-size: min(100%, var(--content-max-width));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
 body,

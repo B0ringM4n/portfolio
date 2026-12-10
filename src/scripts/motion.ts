@@ -167,6 +167,13 @@ export function setupMotion(root: Document = document): Cleanup {
 			wheelMultiplier: 0.9,
 		});
 		lenis = currentLenis;
+		const syncMenuScroll = () => {
+			if (documentElement.classList.contains('is-menu-open')) currentLenis.stop();
+			else currentLenis.start();
+		};
+		root.addEventListener('portfolio:menu-change', syncMenuScroll);
+		pointerCleanups.push(() => root.removeEventListener('portfolio:menu-change', syncMenuScroll));
+		syncMenuScroll();
 		const updateScrollTrigger = () => ScrollTrigger.update();
 		removeLenisScrollListener = currentLenis.on("scroll", updateScrollTrigger);
 		tick = (time: number) => currentLenis.raf(time * 1_000);

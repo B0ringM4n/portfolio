@@ -1042,6 +1042,68 @@ test('mobile menu has a pointer-operable close control with correct state', asyn
   await expect(page.locator('[data-menu-panel]')).toBeHidden();
 });
 
+test('mobile menu locks background scroll and closes when switching to desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('[data-preloader]')).toBeHidden({ timeout: 3_000 });
+  const trigger = page.locator('[data-menu-toggle]');
+  await trigger.click();
+  const scrollPosition = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 700);
+  await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollPosition);
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator('[data-menu-panel]')).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('main')).not.toHaveAttribute('inert', '');
+  await expect(page.locator('html')).not.toHaveClass(/is-menu-open/);
+  await page.mouse.wheel(0, 700);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollPosition);
+});
+
+test('shared edges, project alignment and contact text stay intact across screen sizes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ['/', '/projects/atlas-commerce/']) {
+      await page.goto(route);
+      await page.evaluate(() => document.fonts.ready);
+      const layout = await page.evaluate(() => {
+        const edge = (selector: string) => {
+          const box = document.querySelector(selector)!.getBoundingClientRect();
+          return { left: box.left, right: box.right };
+        };
+        const textFits = [...document.querySelectorAll('.contact-section__line-mask')].every((mask) => {
+          const range = document.createRange();
+          range.selectNodeContents(mask.firstElementChild!);
+          const text = range.getBoundingClientRect();
+          const frame = mask.getBoundingClientRect();
+          return text.left >= frame.left - 1 && text.right <= frame.right + 1 &&
+            text.top >= frame.top - 1 && text.bottom <= frame.bottom + 1;
+        });
+        return {
+          header: edge('.site-header__inner'),
+          footer: edge('.site-footer__inner'),
+          contact: edge('.contact-section h2'),
+          cards: [...document.querySelectorAll('.project-card')].map((card) => {
+            const box = card.getBoundingClientRect();
+            return { left: box.left, right: box.right };
+          }),
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          textFits,
+        };
+      });
+      expect(layout.overflow, `${route} at ${width}px`).toBe(false);
+      expect(layout.textFits, `${route} contact text at ${width}px`).toBe(true);
+      for (const box of [layout.footer, layout.contact, ...layout.cards]) {
+        expect(box.left).toBeCloseTo(layout.header.left, 0);
+        expect(box.right).toBeCloseTo(layout.header.right, 0);
+      }
+    }
+  }
+});
+
 test('mobile menu navigation cleans state and remains usable across repeated swaps', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/projects/atlas-commerce/');

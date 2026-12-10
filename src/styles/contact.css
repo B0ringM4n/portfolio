@@ -1,0 +1,85 @@
+.contact-section {
+	--contact-padding: clamp(8rem, 16vw, 16rem) clamp(5rem, 9vw, 9rem);
+	padding-block: var(--contact-padding);
+	border-block-start: var(--hairline);
+}
+
+.contact-section--with-intro {
+	padding-block: 0;
+}
+
+.contact-section--with-intro .contact-section__grid {
+	padding-block: var(--contact-padding);
+}
+
+.contact-section__grid {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: clamp(3.5rem, 8vw, 8rem) clamp(0.75rem, 1.7vw, 1.5rem);
+}
+
+.contact-section h2 {
+	grid-column: 1 / -1;
+	font-size: clamp(2rem, 8.8vw, 8.75rem);
+	font-weight: 540;
+	letter-spacing: -0.078em;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.contact-section__email {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 2.75rem;
+	grid-column: 7 / -1;
+	justify-self: end;
+	color: inherit;
+	font-size: clamp(1.4rem, 3vw, 3rem);
+	font-weight: 520;
+	letter-spacing: -0.035em;
+	overflow-wrap: anywhere;
+	text-underline-offset: 0.18em;
+}
+
+.contact-section__line-mask,
+.contact-section__line-mask > span {
+	display: block;
+}
+
+.contact-section__line-mask {
+	overflow: clip;
+	padding-block: 0.12em;
+	margin-block: -0.12em;
+}
+
+.contact-section__email:hover,
+.contact-section__email:focus-visible {
+	text-decoration: underline;
+}
+
+@media (max-width: 43.6875rem) {
+	.contact-section {
+		--contact-padding: 6rem 4rem;
+	}
+
+	.contact-section__grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 3rem;
+	}
+
+	.contact-section h2,
+	.contact-section__email {
+		grid-column: 1;
+		min-inline-size: 0;
+	}
+
+	.contact-section h2 {
+		font-size: clamp(1.7rem, 9.1vw, 4rem);
+		letter-spacing: -0.06em;
+	}
+
+	.contact-section__email {
+		justify-self: start;
+		font-size: clamp(1.25rem, 6.5vw, 2rem);
+	}
+}
